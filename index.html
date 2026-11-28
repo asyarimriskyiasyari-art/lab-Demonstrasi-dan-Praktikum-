@@ -206,7 +206,9 @@
       }
       .cmd-chip.done-chip { opacity: 0.5; }
       .cmd-chip.done-chip .run-ico { background: #2a4066; color: #d7e1ef; padding-left: 0; }
+      .chips-label { margin-top: 16px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
       .chips-hint { margin-top: 9px; font-size: 0.82rem; color: var(--term-dim); }
+      .chips-hint b { color: var(--term-ink); }
       .chips-empty { font-size: 0.85rem; color: var(--term-dim); font-family: var(--mono); padding: 4px 0; }
 
       .term-body {
@@ -338,7 +340,7 @@
         <p class="lead">
           Ini adalah <strong>lab praktikum virtual di browser</strong>: kamu menjalankan perintah-perintah Linux
           di terminal simulasi, langkah demi langkah, seolah-olah sedang bekerja di dalam VM sungguhan.
-          Tidak ada yang perlu diinstal — cukup klik perintahnya, baca outputnya, dan selesaikan 7 langkah
+          Tidak ada yang perlu diinstal — cukup pilih perintah yang tepat dari kumpulan chip, masukkan ke terminal, baca outputnya, dan selesaikan 7 langkah
           sampai penyimpanan eksternal terpasang dan dapat digunakan.
         </p>
         <div class="meta-row">
@@ -376,7 +378,7 @@
       <div class="lab-head">
         <div>
           <h2>Terminal Simulasi</h2>
-          <p>Pilih jalur praktikum, lalu jalankan perintah langkah aktif lewat chip perintah di bawah terminal secara berurutan. Kamu juga boleh mengetik perintah sendiri di baris input terminal.</p>
+          <p>Pilih jalur praktikum, lalu kerjakan setiap langkah dengan memilih perintah yang tepat dari kumpulan chip di bawah terminal. Klik chip hanya memasukkan perintah ke baris input — tekan Enter untuk menjalankannya. Kamu juga boleh mengetik perintah sendiri.</p>
         </div>
         <div class="path-tabs" role="tablist" aria-label="Pilih jalur praktikum">
           <button type="button" role="tab" id="tab-iscsi" aria-selected="true" data-path="iscsi">Jalur iSCSI</button>
@@ -407,8 +409,9 @@
               </form>
             </div>
           </section>
-          <div class="cmd-chips" id="cmdChips" aria-label="Pilihan perintah langkah aktif"></div>
-          <p class="chips-hint">Klik chip perintah untuk menjalankannya secara berurutan — chip berikutnya yang menyala adalah perintah yang harus dijalankan.</p>
+          <p class="chips-label">Kumpulan pilihan perintah — cari perintah yang tepat untuk jalur dan langkah yang sedang aktif:</p>
+          <div class="cmd-chips" id="cmdChips" aria-label="Kumpulan pilihan perintah"></div>
+          <p class="chips-hint">Klik chip untuk memasukkan perintahnya ke baris input terminal — perintah <b>tidak langsung berjalan</b>. Tekan <b>Enter</b> di terminal untuk menjalankannya. Perintah yang sudah selesai ditandai ✓; perintah yang salah atau belum waktunya tidak akan memajukan langkah.</p>
         </div>
 
         <aside class="misi-card" aria-label="Panel langkah praktikum">
@@ -416,7 +419,7 @@
           <p class="misi-sub">Selesaikan 7 langkah secara berurutan pada jalur yang dipilih.</p>
           <ol class="steps" id="stepList" aria-label="Daftar langkah praktikum"></ol>
           <div class="help-note">
-            Simulator mendukung subset perintah (<code>help</code>). Gunakan chip perintah di bawah terminal untuk menjalankan langkah, atau ketik perintah sendiri lalu tekan Enter. Catat hasil setiap langkah untuk lembar kerja praktikum.
+            Simulator mendukung subset perintah (<code>help</code>). Klik chip perintah di bawah terminal untuk memasukkannya ke baris input, lalu tekan <b>Enter</b> untuk menjalankannya — chip tidak menjalankan perintah secara otomatis. Kamu juga bisa mengetik perintah sendiri. Catat hasil setiap langkah untuk lembar kerja praktikum.
           </div>
         </aside>
       </div>
@@ -568,11 +571,66 @@
         return lines.join("\n");
       }
 
+      /* Perintah pengecoh: terlihat masuk akal, bisa dijalankan, tetapi tidak
+         memajukan langkah mana pun. Sebagian dipakai bersama oleh kedua jalur. */
+      var SHARED_DISTRACTORS = [
+        { cmd: "ping -c 3 192.168.56.11", out: [
+          "PING 192.168.56.11 (192.168.56.11) 56(84) bytes of data.",
+          "From 192.168.56.20 icmp_seq=1 Destination Host Unreachable",
+          "From 192.168.56.20 icmp_seq=2 Destination Host Unreachable",
+          "From 192.168.56.20 icmp_seq=3 Destination Host Unreachable",
+          "",
+          "--- 192.168.56.11 ping statistics ---",
+          "3 packets transmitted, 0 received, +3 errors, 100% packet loss, time 2048ms"
+        ].join("\n") },
+        { cmd: "lsblk -f", out: [
+          "NAME   FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS",
+          "sda",
+          "├─sda1 vfat   FAT32       3C5A-9E21                             1G     1% /boot/efi",
+          "└─sda2 ext4   1.0         8f14c2aa-51bd-4c90-9e77-02aa41f0c812   12G    34% /",
+          "sr0"
+        ].join("\n") },
+        { cmd: "cat /etc/fstab", out: [
+          "# /etc/fstab: static file system information.",
+          "# <file system> <mount point>   <type>  <options>       <dump>  <pass>",
+          "UUID=8f14c2aa-51bd-4c90-9e77-02aa41f0c812 /               ext4    errors=remount-ro 0       1",
+          "UUID=3C5A-9E21                            /boot/efi       vfat    umask=0077      0       1"
+        ].join("\n") }
+      ];
+
       var LAB = {
         iscsi: {
           label: "iSCSI",
           otherLabel: "NFS",
           finishText: "Penyimpanan eksternal terpasang dan dapat digunakan: disk iSCSI 10 GB dari server 192.168.56.10 kini tampil sebagai /dev/sdb, terformat ext4, ter-mount di /mnt/storage-iscsi, lolos uji baca-tulis, dan otomatis ter-mount setiap VM menyala berkat entri /etc/fstab.",
+          distractors: SHARED_DISTRACTORS.concat([
+            { cmd: "nc -zv 192.168.56.10 3261", out: "nc: connect to 192.168.56.10 port 3261 (tcp) failed: Connection refused" },
+            { cmd: "sudo apt install -y iscsi-client", out: [
+              "Reading package lists... Done",
+              "Building dependency tree... Done",
+              "E: Unable to locate package iscsi-client"
+            ].join("\n") },
+            { cmd: "sudo apt install -y nfs-common", out: [
+              "Reading package lists... Done",
+              "Building dependency tree... Done",
+              "The following NEW packages will be installed:",
+              "  keyutils libtirpc3 nfs-common rpcbind",
+              "0 upgraded, 4 newly installed, 0 to remove and 0 not upgraded.",
+              "Setting up rpcbind (1.2.6-7ubuntu2) ...",
+              "Setting up nfs-common (1:2.6.4-3ubuntu5) ..."
+            ].join("\n") },
+            { cmd: "showmount -e 192.168.56.10", out: [
+              "Export list for 192.168.56.10:",
+              "/srv/nfs/share 192.168.56.0/24"
+            ].join("\n") },
+            { cmd: "sudo mount -t nfs 192.168.56.10:/srv/nfs/share /mnt/nfs-share", out: "mount.nfs: mount point /mnt/nfs-share does not exist" },
+            { cmd: "sudo iscsiadm -m discovery -t sendtargets -p 192.168.56.11", out: "iscsiadm: No portals found" },
+            { cmd: "sudo mkfs.ext4 /dev/sda", out: [
+              "/dev/sda is entire device, not just one partition!",
+              "Proceed anyway? (y,N) N",
+              "mke2fs: dibatalkan — tidak ada perubahan yang dibuat pada disk."
+            ].join("\n") }
+          ]),
           steps: [
             {
               title: "Menyiapkan target iSCSI & mencatat alamat IP",
@@ -678,6 +736,30 @@
           label: "NFS",
           otherLabel: "iSCSI",
           finishText: "Penyimpanan eksternal terpasang dan dapat digunakan: share NFS /srv/nfs/share dari server 192.168.56.10 kini ter-mount di /mnt/nfs-share, lolos uji baca-tulis, dan otomatis ter-mount setiap VM menyala berkat entri /etc/fstab.",
+          distractors: SHARED_DISTRACTORS.concat([
+            { cmd: "nc -zv 192.168.56.10 3260", out: "Connection to 192.168.56.10 3260 port [tcp/iscsi] succeeded!" },
+            { cmd: "sudo apt install -y open-iscsi", out: [
+              "Reading package lists... Done",
+              "Building dependency tree... Done",
+              "The following NEW packages will be installed:",
+              "  libisns0 open-iscsi",
+              "0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.",
+              "Setting up libisns0:amd64 (0.101-1) ...",
+              "Setting up open-iscsi (2.1.9-1ubuntu1) ..."
+            ].join("\n") },
+            { cmd: "sudo apt install -y nfs-server", out: [
+              "Reading package lists... Done",
+              "Building dependency tree... Done",
+              "E: Unable to locate package nfs-server"
+            ].join("\n") },
+            { cmd: "sudo iscsiadm -m discovery -t sendtargets -p 192.168.56.10", out: "sudo: iscsiadm: command not found" },
+            { cmd: "showmount -e 192.168.56.11", out: "clnt_create: RPC: Unable to receive" },
+            { cmd: "sudo mkfs.ext4 /dev/sdb", out: [
+              "mke2fs 1.47.0 (5-Feb-2023)",
+              "/dev/sdb: No such file or directory"
+            ].join("\n") },
+            { cmd: "sudo mount 192.168.56.10:/srv/nfs/share /mnt/nfs-share", out: "mount: /mnt/nfs-share: mount point does not exist." }
+          ]),
           steps: [
             {
               title: "Menyiapkan NFS share & mencatat alamat IP",
@@ -812,7 +894,7 @@
       function welcome() {
         termBody.innerHTML = "";
         printLine("Selamat datang di Terminal Simulasi Lab VM (Ubuntu 24.04 LTS).", "out-dim");
-        printLine("Jalur aktif: " + LAB[currentPath].label + ". Jalankan perintah Langkah 1 lewat chip perintah di bawah terminal untuk memulai.", "out-dim");
+        printLine("Jalur aktif: " + LAB[currentPath].label + ". Pilih perintah yang tepat dari kumpulan chip di bawah terminal — klik chip untuk memasukkannya ke input, lalu tekan Enter untuk menjalankannya.", "out-dim");
         printLine('Ketik "help" untuk melihat perintah bebas yang bisa dicoba.', "out-dim");
         printLine("&nbsp;");
       }
@@ -838,16 +920,11 @@
       function renderPanel() {
         var lab = LAB[currentPath], st = states[currentPath];
         cmdPanel.innerHTML = "";
-        cmdChips.innerHTML = "";
         if (st.finished) {
           var done = document.createElement("div");
           done.className = "cp-done";
           done.textContent = "✓ Seluruh 7 langkah jalur " + lab.label + " selesai. Penyimpanan eksternal terpasang dan dapat digunakan.";
           cmdPanel.appendChild(done);
-          var empty = document.createElement("span");
-          empty.className = "chips-empty";
-          empty.textContent = "// tidak ada perintah tersisa — jalur " + lab.label + " selesai";
-          cmdChips.appendChild(empty);
           return;
         }
         var step = lab.steps[st.step];
@@ -863,18 +940,6 @@
           info.textContent = step.info;
           cmdPanel.appendChild(info);
         }
-        step.commands.forEach(function (c, i) {
-          var b = document.createElement("button");
-          b.type = "button";
-          var isDone = i < st.cmd, isNext = i === st.cmd;
-          b.className = "cmd-chip" + (isDone ? " done-chip" : "") + (isNext ? " next-chip" : "");
-          b.disabled = busy || !isNext;
-          b.innerHTML = '<span class="run-ico">' + (isDone ? "✓" : "▶") + "</span><span>" + esc(c.cmd) + "</span>";
-          if (isNext) {
-            b.addEventListener("click", function () { runGuided(c); });
-          }
-          cmdChips.appendChild(b);
-        });
         if (st.cmd === step.commands.length && step.note) {
           var note = document.createElement("p");
           note.className = "cp-note";
@@ -883,43 +948,87 @@
         }
       }
 
-      function render() { renderSteps(); renderPanel(); }
-
-      /* ---------- Command execution ---------- */
-      function typeCommand(cmd, doneCb) {
-        var line = printPrompt("");
-        var span = line.querySelector(".cmd-text");
-        span.className = "cmd-text typed-caret";
-        var i = 0;
-        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reduce) { span.textContent = cmd; span.classList.remove("typed-caret"); doneCb(); return; }
-        var timer = setInterval(function () {
-          i++;
-          span.textContent = cmd.slice(0, i);
-          scrollTerm();
-          if (i >= cmd.length) { clearInterval(timer); span.classList.remove("typed-caret"); doneCb(); }
-        }, 14);
+      /* ---------- Kumpulan chip perintah: semua pilihan dalam satu area ----------
+         Isinya: seluruh perintah terpandu jalur aktif + perintah jalur lain dan
+         perintah mirip yang salah (pengecoh), diacak dengan urutan tetap per jalur.
+         Klik chip TIDAK menjalankan perintah — hanya memasukkannya ke input. */
+      function mulberry(seed) {
+        return function () {
+          seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+          var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+      var chipPools = {};
+      function chipPool(path) {
+        if (chipPools[path]) return chipPools[path];
+        var lab = LAB[path];
+        var pool = [];
+        lab.steps.forEach(function (step, si) {
+          step.commands.forEach(function (c, ci) {
+            pool.push({ cmd: c.cmd, guided: true, step: si, idx: ci });
+          });
+        });
+        (lab.distractors || []).forEach(function (d) {
+          pool.push({ cmd: d.cmd, guided: false, out: d.out });
+        });
+        var rnd = mulberry(path === "iscsi" ? 20261127 : 20261128);
+        for (var i = pool.length - 1; i > 0; i--) {
+          var j = Math.floor(rnd() * (i + 1));
+          var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        }
+        chipPools[path] = pool;
+        return pool;
+      }
+      function findDistractor(cmd) {
+        var pool = chipPool(currentPath);
+        for (var i = 0; i < pool.length; i++) {
+          if (!pool[i].guided && pool[i].cmd === cmd) return pool[i];
+        }
+        return null;
+      }
+      function renderChips() {
+        var st = states[currentPath];
+        cmdChips.innerHTML = "";
+        chipPool(currentPath).forEach(function (item) {
+          var b = document.createElement("button");
+          b.type = "button";
+          var isDone = item.guided && (st.finished || item.step < st.step || (item.step === st.step && item.idx < st.cmd));
+          b.className = "cmd-chip" + (isDone ? " done-chip" : "");
+          b.innerHTML = (isDone ? '<span class="run-ico">✓</span>' : "") + "<span>" + esc(item.cmd) + "</span>";
+          b.setAttribute("aria-label", "Masukkan perintah ke baris input terminal: " + item.cmd);
+          b.addEventListener("click", function () {
+            termInput.value = item.cmd;
+            termInput.focus();
+            try { termInput.setSelectionRange(termInput.value.length, termInput.value.length); } catch (e) {}
+          });
+          cmdChips.appendChild(b);
+        });
       }
 
+      function render() { renderSteps(); renderPanel(); renderChips(); }
+
+      /* ---------- Command execution ---------- */
       function resolveOut(out, st) {
         return typeof out === "function" ? out(st) : out;
       }
 
+      /* Perintah terpandu hanya berjalan dari sini — yaitu setelah pengguna
+         memasukkan perintahnya (lewat chip atau ketikan sendiri) dan menekan Enter. */
       function runGuided(cmdObj) {
         if (busy) return;
         busy = true;
-        renderPanel();
-        typeCommand(cmdObj.cmd, function () {
-          setTimeout(function () {
-            printOutput(resolveOut(cmdObj.out, states[currentPath]));
-            if (cmdObj.sets === "connected") states[currentPath].connected = true;
-            if (cmdObj.sets === "mounted") states[currentPath].mounted = true;
-            advance();
-            busy = false;
-            render();
-            maybeScrollToTerm();
-          }, 220);
-        });
+        printPrompt(cmdObj.cmd);
+        setTimeout(function () {
+          printOutput(resolveOut(cmdObj.out, states[currentPath]));
+          if (cmdObj.sets === "connected") states[currentPath].connected = true;
+          if (cmdObj.sets === "mounted") states[currentPath].mounted = true;
+          advance();
+          busy = false;
+          render();
+          maybeScrollToTerm();
+        }, 260);
       }
 
       function advance() {
@@ -981,7 +1090,7 @@
             "  whoami          menampilkan user aktif",
             "  hostname        menampilkan nama VM",
             "  clear           membersihkan layar terminal",
-            "Perintah langkah praktikum dijalankan lewat chip perintah di bawah terminal."
+            "Perintah langkah praktikum ada di kumpulan chip di bawah terminal: klik chip untuk memasukkannya ke input, lalu tekan Enter untuk menjalankannya. Pilih yang sesuai langkah aktif — perintah yang salah tidak memajukan langkah."
           ].join("\n"));
           return;
         }
@@ -991,11 +1100,27 @@
         if (lower === "hostname") { printOutput("vm-client"); return; }
         if (lower === "pwd") { printOutput("/home/lab"); return; }
 
+        var distractor = findDistractor(cmd);
+        if (distractor) {
+          printOutput(resolveOut(distractor.out, st));
+          if (!st.finished) {
+            printLine('<span class="out-dim">(Perintah itu berjalan, tetapi bukan perintah yang diminta langkah yang sedang aktif — progres tidak berubah. Baca lagi deskripsi langkahnya, lalu pilih perintah yang tepat.)</span>');
+          }
+          return;
+        }
+
         if (!st.finished) {
           var known = false;
           LAB[currentPath].steps.forEach(function (s) { s.commands.forEach(function (c) { if (c.cmd === cmd) known = true; }); });
           if (known) {
-            printLine('<span class="out-err">Perintah itu bagian dari langkah lain. Ikuti urutan chip perintah di bawah terminal agar hasil simulasinya runtut.</span>');
+            printLine('<span class="out-err">Perintah itu bagian dari langkah lain. Selesaikan dulu Langkah ' + (st.step + 1) + ' yang sedang aktif, sesuai urutannya.</span>');
+            return;
+          }
+          var otherKey = currentPath === "iscsi" ? "nfs" : "iscsi";
+          var otherKnown = false;
+          LAB[otherKey].steps.forEach(function (s) { s.commands.forEach(function (c) { if (c.cmd === cmd) otherKnown = true; }); });
+          if (otherKnown) {
+            printLine('<span class="out-err">Perintah itu milik jalur ' + LAB[otherKey].label + '. Kamu sedang mengerjakan jalur ' + LAB[currentPath].label + ' — pilih perintah untuk jalur ini.</span>');
             return;
           }
         }
