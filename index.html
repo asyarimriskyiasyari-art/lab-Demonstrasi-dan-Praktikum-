@@ -115,6 +115,26 @@
       .path-tabs button[aria-selected="true"] { background: #0d2b2e; border-color: var(--accent); color: #ffffff; }
       .path-tabs button:focus-visible, .cmd-chip:focus-visible, .btn:focus-visible, #termInput:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 
+      /* ---------- Tab langkah (berjajar di atas, menggantikan tab modul) ---------- */
+      .step-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .step-tab {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: #101d33; border: 1px solid #24365a; color: #9fb0c9;
+        font: inherit; font-size: 0.85rem; font-weight: 600;
+        padding: 7px 13px; border-radius: 9px; cursor: pointer; min-height: 2.4rem;
+      }
+      .step-tab .st-num {
+        flex: none; width: 20px; height: 20px; border-radius: 50%;
+        border: 1.5px solid #5a6b87; display: flex; align-items: center; justify-content: center;
+        font-size: 0.68rem; font-weight: 700;
+      }
+      .step-tab:hover { border-color: #35548c; }
+      .step-tab.active { background: var(--accent-soft); border-color: var(--accent); color: #ffffff; }
+      .step-tab.active .st-num { border-color: var(--accent); color: var(--accent-strong); }
+      .step-tab.done { color: var(--accent-strong); border-color: #24514b; }
+      .step-tab.done .st-num { background: var(--accent); border-color: var(--accent); color: #04211d; }
+      .step-tab:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+
       .progress-wrap { margin-top: 18px; }
       .progress-label { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 7px; }
       .progress-label b { color: var(--ink); }
@@ -221,6 +241,7 @@
       .term-body .out-dim { color: var(--term-dim); }
       .term-body .out-ok { color: var(--term-green); }
       .term-body .out-err { color: #f87171; }
+      .term-body .out-hint { color: var(--term-amber); }
       .term-body .typed-caret::after { content: "▋"; color: var(--term-green); animation: blink 0.8s steps(1) infinite; }
       @keyframes blink { 50% { opacity: 0; } }
       @media (prefers-reduced-motion: reduce) {
@@ -340,7 +361,7 @@
         <p class="lead">
           Ini adalah <strong>lab praktikum virtual di browser</strong>: kamu menjalankan perintah-perintah Linux
           di terminal simulasi, langkah demi langkah, seolah-olah sedang bekerja di dalam VM sungguhan.
-          Tidak ada yang perlu diinstal — cukup pilih perintah yang tepat dari kumpulan chip, masukkan ke terminal, baca outputnya, dan selesaikan 7 langkah
+          Tidak ada yang perlu diinstal — cukup pilih code yang tepat dari pilihan per langkah, masukkan ke terminal, baca outputnya, dan selesaikan 7 langkah
           sampai penyimpanan eksternal terpasang dan dapat digunakan.
         </p>
         <div class="meta-row">
@@ -378,7 +399,7 @@
       <div class="lab-head">
         <div>
           <h2>Terminal Simulasi</h2>
-          <p>Pilih jalur praktikum, lalu kerjakan setiap langkah dengan memilih perintah yang tepat dari kumpulan chip di bawah terminal. Klik chip hanya memasukkan perintah ke baris input — tekan Enter untuk menjalankannya. Kamu juga boleh mengetik perintah sendiri.</p>
+          <p>Pilih jalur praktikum, lalu kerjakan 7 langkahnya lewat tab langkah berjajar di bawah ini. Setiap langkah hanya menyediakan sedikit pilihan perintah (4 pilihan, khusus Langkah 5 ada 5) di bawah terminal. Klik pilihan hanya memasukkan perintah ke baris input — tekan Enter untuk menjalankannya. Kalau code yang dimasukkan salah, terminal akan memberi tahu dan menampilkan petunjuknya.</p>
         </div>
         <div class="path-tabs" role="tablist" aria-label="Pilih jalur praktikum">
           <button type="button" role="tab" id="tab-iscsi" aria-selected="true" data-path="iscsi">Jalur iSCSI</button>
@@ -390,6 +411,8 @@
         <div class="progress-label"><span>Progres praktikum — jalur <b id="progressPath">iSCSI</b></span><span><b id="progressText">0 dari 7</b> langkah selesai</span></div>
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
       </div>
+
+      <div class="step-tabs" id="stepTabs" role="tablist" aria-label="Tab langkah praktikum"></div>
 
       <div class="cmd-panel" id="cmdPanel"></div>
 
@@ -409,9 +432,9 @@
               </form>
             </div>
           </section>
-          <p class="chips-label">Kumpulan pilihan perintah — cari perintah yang tepat untuk jalur dan langkah yang sedang aktif:</p>
-          <div class="cmd-chips" id="cmdChips" aria-label="Kumpulan pilihan perintah"></div>
-          <p class="chips-hint">Klik chip untuk memasukkan perintahnya ke baris input terminal — perintah <b>tidak langsung berjalan</b>. Tekan <b>Enter</b> di terminal untuk menjalankannya. Perintah yang sudah selesai ditandai ✓; perintah yang salah atau belum waktunya tidak akan memajukan langkah.</p>
+          <p class="chips-label" id="chipsLabel">Pilihan perintah untuk langkah yang sedang aktif:</p>
+          <div class="cmd-chips" id="cmdChips" aria-label="Pilihan perintah langkah aktif"></div>
+          <p class="chips-hint">Klik pilihan untuk memasukkan perintahnya ke baris input terminal — perintah <b>tidak langsung berjalan</b>. Tekan <b>Enter</b> di terminal untuk menjalankannya. Pilihan di atas hanya berisi code untuk langkah yang sedang aktif. Kalau code yang kamu masukkan <b>salah</b>, terminal akan memberi tahu dan menampilkan <b>petunjuk</b> untuk langkah itu — tanpa menjalankan code yang benar.</p>
         </div>
 
         <aside class="misi-card" aria-label="Panel langkah praktikum">
@@ -419,7 +442,7 @@
           <p class="misi-sub">Selesaikan 7 langkah secara berurutan pada jalur yang dipilih.</p>
           <ol class="steps" id="stepList" aria-label="Daftar langkah praktikum"></ol>
           <div class="help-note">
-            Simulator mendukung subset perintah (<code>help</code>). Klik chip perintah di bawah terminal untuk memasukkannya ke baris input, lalu tekan <b>Enter</b> untuk menjalankannya — chip tidak menjalankan perintah secara otomatis. Kamu juga bisa mengetik perintah sendiri. Catat hasil setiap langkah untuk lembar kerja praktikum.
+            Simulator mendukung subset perintah (<code>help</code>). Setiap langkah hanya menyediakan 4–5 pilihan perintah di bawah terminal: klik pilihan untuk memasukkannya ke baris input, lalu tekan <b>Enter</b> untuk menjalankannya — pilihan tidak menjalankan perintah secara otomatis. Kalau code yang dimasukkan salah, terminal akan memberi tahu dan menampilkan petunjuk untuk langkah yang sedang aktif. Kamu juga bisa mengetik perintah sendiri. Catat hasil setiap langkah untuk lembar kerja praktikum.
           </div>
         </aside>
       </div>
@@ -849,6 +872,80 @@
         }
       };
 
+      /* ---------- Pilihan code per langkah ----------
+         Setiap langkah hanya menampilkan code untuk langkah itu saja:
+         code wajib langkah tersebut + code pengecoh di bawah ini, total
+         4 pilihan (Langkah 5: 5 pilihan), diacak urutannya. */
+      var EXTRAS = {
+        iscsi: [
+          ["ping -c 3 192.168.56.11", "nc -zv 192.168.56.10 3261"],
+          ["sudo apt install -y iscsi-client", "sudo apt install -y nfs-common"],
+          ["sudo iscsiadm -m discovery -t sendtargets -p 192.168.56.11", "showmount -e 192.168.56.10"],
+          ["lsblk -f", "cat /etc/fstab"],
+          ["sudo mkfs.ext4 /dev/sda"],
+          ["sudo mount -t nfs 192.168.56.10:/srv/nfs/share /mnt/nfs-share"],
+          ["cat /etc/fstab"]
+        ],
+        nfs: [
+          ["ping -c 3 192.168.56.11", "nc -zv 192.168.56.10 3260"],
+          ["sudo apt install -y open-iscsi", "sudo apt install -y nfs-server"],
+          ["showmount -e 192.168.56.11", "sudo iscsiadm -m discovery -t sendtargets -p 192.168.56.10", "lsblk -f"],
+          ["lsblk -f", "cat /etc/fstab"],
+          ["sudo mkfs.ext4 /dev/sdb", "sudo mount 192.168.56.10:/srv/nfs/share /mnt/nfs-share"],
+          ["ls -l /mnt/storage-iscsi"],
+          ["cat /etc/fstab", "sudo blkid /dev/sdb"]
+        ]
+      };
+
+      /* Petunjuk singkat per perintah berikutnya — ditampilkan saat code yang
+         dimasukkan salah. Petunjuk menjelaskan arahnya saja, bukan menjalankan
+         (atau membocorkan persis) code yang benar. */
+      var HINTS = {
+        iscsi: [
+          ["Server-nya ada di 192.168.56.10 — mulai dengan mengecek apakah server bisa dijangkau dari VM, pakai perintah ping ke IP server.",
+           "Server sudah terjangkau. Sekarang cek apakah port iSCSI 3260 terbuka, pakai perintah pemeriksa port TCP (nc -zv)."],
+          ["Sebelum menginstal apa pun, perbarui dulu daftar paket dengan apt update.",
+           "Paket initiator iSCSI di Ubuntu namanya open-iscsi — instal paket itu dengan apt install."],
+          ["Temukan dulu target di server dengan discovery iscsiadm (mode discovery, tipe sendtargets, ke IP server).",
+           "Login ke target yang ditemukan memakai IQN-nya — iscsiadm mode node dengan opsi --login."],
+          ["Lihat daftar perangkat blok dengan lsblk — disk baru 10 GB seharusnya muncul sebagai sdb.",
+           "Cek filesystem yang sudah ter-mount beserta kapasitasnya dengan df -h."],
+          ["Disk blok baru harus diformat dulu: buat filesystem ext4 pada /dev/sdb dengan mkfs.ext4.",
+           "Buat direktori tujuan mount /mnt/storage-iscsi dengan mkdir -p.",
+           "Pasang /dev/sdb ke direktori tujuan dengan perintah mount.",
+           "Buktikan mount berhasil dengan df -h pada direktori /mnt/storage-iscsi."],
+          ["Tulis file uji ke direktori mount: echo teks lalu salurkan (pipe) ke sudo tee menuju /mnt/storage-iscsi/uji.txt.",
+           "Baca kembali isi file uji tadi dengan cat.",
+           "Tampilkan daftar isi direktori mount dengan ls -l untuk melihat file ujinya."],
+          ["Ambil UUID /dev/sdb dengan blkid — UUID lebih stabil daripada nama perangkat untuk fstab.",
+           "Tambahkan entri ke /etc/fstab dengan echo ... | sudo tee -a, pakai UUID tadi dan jangan lupa opsi _netdev.",
+           "Uji konfigurasi fstab dengan mount -a, dilanjutkan df -h pada direktori mount."]
+        ],
+        nfs: [
+          ["Server-nya ada di 192.168.56.10 — mulai dengan mengecek apakah server bisa dijangkau dari VM, pakai perintah ping ke IP server.",
+           "Server sudah terjangkau. Sekarang cek apakah port NFS 2049 terbuka, pakai perintah pemeriksa port TCP (nc -zv)."],
+          ["Sebelum menginstal apa pun, perbarui dulu daftar paket dengan apt update.",
+           "Paket client NFS di Ubuntu namanya nfs-common — instal paket itu dengan apt install."],
+          ["Tanyakan daftar share yang diekspor server dengan showmount -e ke IP server."],
+          ["Lihat daftar perangkat blok dengan lsblk — ingat, share NFS memang tidak muncul di sini karena bukan perangkat blok.",
+           "Cek filesystem yang sudah ter-mount beserta kapasitasnya dengan df -h."],
+          ["Buat direktori tujuan mount /mnt/nfs-share dengan mkdir -p.",
+           "Mount share dengan mount -t nfs — formatnya server:/path/share lalu direktori tujuan. NFS tidak perlu diformat.",
+           "Buktikan mount berhasil dengan df -h pada direktori /mnt/nfs-share."],
+          ["Tulis file uji ke direktori mount: echo teks lalu salurkan (pipe) ke sudo tee menuju /mnt/nfs-share/uji.txt.",
+           "Baca kembali isi file uji tadi dengan cat.",
+           "Tampilkan daftar isi direktori mount dengan ls -l untuk melihat file ujinya."],
+          ["Tambahkan entri ke /etc/fstab dengan echo ... | sudo tee -a — formatnya server:/path/share dengan tipe nfs, jangan lupa opsi _netdev.",
+           "Uji konfigurasi fstab dengan mount -a, dilanjutkan df -h pada direktori mount."]
+        ]
+      };
+
+      /* Label singkat untuk tab langkah berjajar di bagian atas. */
+      var TAB_LABELS = {
+        iscsi: ["Siapkan Target iSCSI", "Instal open-iscsi", "Hubungkan ke Target", "Verifikasi Disk", "Format & Mounting", "Uji Baca-Tulis", "Automount fstab"],
+        nfs: ["Siapkan Share NFS", "Instal nfs-common", "Lihat Share Server", "Verifikasi", "Mounting Share", "Uji Baca-Tulis", "Automount fstab"]
+      };
+
       /* ---------- State ---------- */
       function freshState() { return { step: 0, cmd: 0, connected: false, mounted: false, finished: false }; }
       var states = { iscsi: freshState(), nfs: freshState() };
@@ -866,6 +963,7 @@
       var finishText = document.getElementById("finishText");
       var otherPathBtn = document.getElementById("otherPathBtn");
       var termInput = document.getElementById("termInput");
+      var stepTabs = document.getElementById("stepTabs");
 
       function esc(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -894,7 +992,7 @@
       function welcome() {
         termBody.innerHTML = "";
         printLine("Selamat datang di Terminal Simulasi Lab VM (Ubuntu 24.04 LTS).", "out-dim");
-        printLine("Jalur aktif: " + LAB[currentPath].label + ". Pilih perintah yang tepat dari kumpulan chip di bawah terminal — klik chip untuk memasukkannya ke input, lalu tekan Enter untuk menjalankannya.", "out-dim");
+        printLine("Jalur aktif: " + LAB[currentPath].label + ". Setiap langkah punya 4–5 pilihan code di bawah terminal — klik pilihan untuk memasukkannya ke input, lalu tekan Enter untuk menjalankannya. Kalau code-nya salah, terminal akan memberi tahu dan memberi petunjuk.", "out-dim");
         printLine('Ketik "help" untuk melihat perintah bebas yang bisa dicoba.', "out-dim");
         printLine("&nbsp;");
       }
@@ -948,10 +1046,36 @@
         }
       }
 
-      /* ---------- Kumpulan chip perintah: semua pilihan dalam satu area ----------
-         Isinya: seluruh perintah terpandu jalur aktif + perintah jalur lain dan
-         perintah mirip yang salah (pengecoh), diacak dengan urutan tetap per jalur.
-         Klik chip TIDAK menjalankan perintah — hanya memasukkannya ke input. */
+      /* ---------- Tab langkah berjajar (di atas, menggantikan tab modul) ---------- */
+      function renderStepTabs() {
+        var st = states[currentPath];
+        stepTabs.innerHTML = "";
+        LAB[currentPath].steps.forEach(function (step, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("role", "tab");
+          var done = st.finished || i < st.step;
+          var active = !st.finished && i === st.step;
+          b.className = "step-tab" + (active ? " active" : "") + (done ? " done" : "");
+          if (active) b.setAttribute("aria-current", "step");
+          b.innerHTML = '<span class="st-num">' + (done ? "✓" : String(i + 1)) + "</span><span>" + esc(TAB_LABELS[currentPath][i]) + "</span>";
+          b.setAttribute("aria-label", "Langkah " + (i + 1) + ": " + step.title + (done ? " (selesai)" : active ? " (sedang aktif)" : " (terkunci)"));
+          b.addEventListener("click", function () {
+            var s2 = states[currentPath];
+            if (!s2.finished && i > s2.step) {
+              printLine('<span class="out-err">Langkah ' + (i + 1) + " masih terkunci — selesaikan dulu Langkah " + (s2.step + 1) + " yang sedang aktif.</span>");
+              maybeScrollToTerm();
+            }
+            termInput.focus();
+          });
+          stepTabs.appendChild(b);
+        });
+      }
+
+      /* ---------- Pilihan code: hanya untuk langkah yang sedang aktif ----------
+         Isinya code wajib langkah aktif + pengecoh khusus langkah itu
+         (total 4 pilihan, Langkah 5 ada 5), diacak dengan urutan tetap.
+         Klik pilihan TIDAK menjalankan perintah — hanya memasukkannya ke input. */
       function mulberry(seed) {
         return function () {
           seed |= 0; seed = seed + 0x6D2B79F5 | 0;
@@ -960,41 +1084,71 @@
           return ((t ^ t >>> 14) >>> 0) / 4294967296;
         };
       }
-      var chipPools = {};
-      function chipPool(path) {
-        if (chipPools[path]) return chipPools[path];
-        var lab = LAB[path];
-        var pool = [];
-        lab.steps.forEach(function (step, si) {
-          step.commands.forEach(function (c, ci) {
-            pool.push({ cmd: c.cmd, guided: true, step: si, idx: ci });
-          });
+      var stepChoiceCache = {};
+      function stepChoices(path, stepIdx) {
+        var key = path + ":" + stepIdx;
+        if (stepChoiceCache[key]) return stepChoiceCache[key];
+        var items = [];
+        LAB[path].steps[stepIdx].commands.forEach(function (c, ci) {
+          items.push({ cmd: c.cmd, guided: true, idx: ci });
         });
-        (lab.distractors || []).forEach(function (d) {
-          pool.push({ cmd: d.cmd, guided: false, out: d.out });
+        (EXTRAS[path][stepIdx] || []).forEach(function (cmd) {
+          items.push({ cmd: cmd, guided: false, idx: -1 });
         });
-        var rnd = mulberry(path === "iscsi" ? 20261127 : 20261128);
-        for (var i = pool.length - 1; i > 0; i--) {
+        var rnd = mulberry((path === "iscsi" ? 7000 : 9000) + stepIdx * 131);
+        for (var i = items.length - 1; i > 0; i--) {
           var j = Math.floor(rnd() * (i + 1));
-          var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          var tmp = items[i]; items[i] = items[j]; items[j] = tmp;
         }
-        chipPools[path] = pool;
-        return pool;
+        stepChoiceCache[key] = items;
+        return items;
       }
-      function findDistractor(cmd) {
-        var pool = chipPool(currentPath);
-        for (var i = 0; i < pool.length; i++) {
-          if (!pool[i].guided && pool[i].cmd === cmd) return pool[i];
+
+      /* Semua code yang dikenali simulasi (terpandu kedua jalur + pengecoh):
+         dipakai untuk membedakan "code salah" dari perintah tak dikenal. */
+      var knownCmds = null;
+      function isKnownCommand(cmd) {
+        if (!knownCmds) {
+          knownCmds = {};
+          ["iscsi", "nfs"].forEach(function (k) {
+            LAB[k].steps.forEach(function (s) { s.commands.forEach(function (c) { knownCmds[c.cmd] = true; }); });
+            (LAB[k].distractors || []).forEach(function (d) { knownCmds[d.cmd] = true; });
+            (EXTRAS[k] || []).forEach(function (arr) { arr.forEach(function (c) { knownCmds[c] = true; }); });
+          });
         }
-        return null;
+        return !!knownCmds[cmd];
       }
+
+      function currentHint() {
+        var st = states[currentPath];
+        if (st.finished) return "";
+        var per = HINTS[currentPath];
+        if (!per || !per[st.step]) return "";
+        return per[st.step][st.cmd] || "";
+      }
+      function printHint() {
+        var h = currentHint();
+        if (h) printLine('<span class="out-hint">Petunjuk: ' + esc(h) + "</span>");
+      }
+
       function renderChips() {
         var st = states[currentPath];
+        var label = document.getElementById("chipsLabel");
         cmdChips.innerHTML = "";
-        chipPool(currentPath).forEach(function (item) {
+        if (st.finished) {
+          if (label) label.textContent = "Pilihan perintah:";
+          var p = document.createElement("p");
+          p.className = "chips-empty";
+          p.textContent = "Jalur " + LAB[currentPath].label + " sudah selesai — tidak ada pilihan code lagi.";
+          cmdChips.appendChild(p);
+          return;
+        }
+        var choices = stepChoices(currentPath, st.step);
+        if (label) label.textContent = "Pilihan code untuk Langkah " + (st.step + 1) + " (" + choices.length + " pilihan) — klik untuk memasukkan ke input:";
+        choices.forEach(function (item) {
           var b = document.createElement("button");
           b.type = "button";
-          var isDone = item.guided && (st.finished || item.step < st.step || (item.step === st.step && item.idx < st.cmd));
+          var isDone = item.guided && item.idx < st.cmd;
           b.className = "cmd-chip" + (isDone ? " done-chip" : "");
           b.innerHTML = (isDone ? '<span class="run-ico">✓</span>' : "") + "<span>" + esc(item.cmd) + "</span>";
           b.setAttribute("aria-label", "Masukkan perintah ke baris input terminal: " + item.cmd);
@@ -1007,7 +1161,7 @@
         });
       }
 
-      function render() { renderSteps(); renderPanel(); renderChips(); }
+      function render() { renderStepTabs(); renderSteps(); renderPanel(); renderChips(); }
 
       /* ---------- Command execution ---------- */
       function resolveOut(out, st) {
@@ -1090,7 +1244,7 @@
             "  whoami          menampilkan user aktif",
             "  hostname        menampilkan nama VM",
             "  clear           membersihkan layar terminal",
-            "Perintah langkah praktikum ada di kumpulan chip di bawah terminal: klik chip untuk memasukkannya ke input, lalu tekan Enter untuk menjalankannya. Pilih yang sesuai langkah aktif — perintah yang salah tidak memajukan langkah."
+            "Setiap langkah hanya menyediakan 4–5 pilihan code di bawah terminal (Langkah 5 ada 5): klik pilihan untuk memasukkannya ke input, lalu tekan Enter untuk menjalankannya. Kalau code yang dimasukkan salah, terminal akan memberi tahu dan menampilkan petunjuk untuk langkah yang sedang aktif."
           ].join("\n"));
           return;
         }
@@ -1100,31 +1254,17 @@
         if (lower === "hostname") { printOutput("vm-client"); return; }
         if (lower === "pwd") { printOutput("/home/lab"); return; }
 
-        var distractor = findDistractor(cmd);
-        if (distractor) {
-          printOutput(resolveOut(distractor.out, st));
+        if (isKnownCommand(cmd)) {
           if (!st.finished) {
-            printLine('<span class="out-dim">(Perintah itu berjalan, tetapi bukan perintah yang diminta langkah yang sedang aktif — progres tidak berubah. Baca lagi deskripsi langkahnya, lalu pilih perintah yang tepat.)</span>');
+            printLine('<span class="out-err">✗ Code salah — perintah itu bukan yang dibutuhkan Langkah ' + (st.step + 1) + " saat ini, jadi progres tidak berubah.</span>");
+            printHint();
+          } else {
+            printLine('<span class="out-dim">(Jalur ini sudah selesai — perintah itu tidak mengubah apa pun.)</span>');
           }
           return;
         }
-
-        if (!st.finished) {
-          var known = false;
-          LAB[currentPath].steps.forEach(function (s) { s.commands.forEach(function (c) { if (c.cmd === cmd) known = true; }); });
-          if (known) {
-            printLine('<span class="out-err">Perintah itu bagian dari langkah lain. Selesaikan dulu Langkah ' + (st.step + 1) + ' yang sedang aktif, sesuai urutannya.</span>');
-            return;
-          }
-          var otherKey = currentPath === "iscsi" ? "nfs" : "iscsi";
-          var otherKnown = false;
-          LAB[otherKey].steps.forEach(function (s) { s.commands.forEach(function (c) { if (c.cmd === cmd) otherKnown = true; }); });
-          if (otherKnown) {
-            printLine('<span class="out-err">Perintah itu milik jalur ' + LAB[otherKey].label + '. Kamu sedang mengerjakan jalur ' + LAB[currentPath].label + ' — pilih perintah untuk jalur ini.</span>');
-            return;
-          }
-        }
         printLine('<span class="out-err">bash: ' + esc(cmd.split(" ")[0]) + ": perintah tidak dikenali dalam simulasi ini — ketik \"help\" untuk daftar perintah bebas.</span>");
+        if (!st.finished) printHint();
       }
 
       function submitTyped() {
