@@ -289,6 +289,43 @@
       .trouble-card p { margin-top: 7px; font-size: 0.92rem; color: var(--muted); }
       .trouble-card code { background: var(--surface-2); border-radius: 5px; padding: 1px 5px; font-size: 0.85em; }
 
+      /* ---------- Laporan / identitas ---------- */
+      .report-card {
+        margin-top: 18px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 20px;
+      }
+      .identity-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+      .identity-table th, .identity-table td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      .identity-table tbody tr:last-child th, .identity-table tbody tr:last-child td { border-bottom: none; }
+      .identity-table tbody th { width: 22%; font-weight: 700; color: var(--ink); white-space: nowrap; }
+      .identity-table td { color: var(--muted); }
+      .identity-input {
+        width: 100%; background: #0d1830; border: 1px solid #22345a; border-radius: 9px;
+        color: #eef4fb; font: inherit; font-size: 0.95rem; padding: 9px 12px; min-width: 0;
+      }
+      .identity-input::placeholder { color: #66788f; }
+      .identity-input:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+      .report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+      .btn-download {
+        background: var(--accent); color: #04211d; border: none; font: inherit; font-weight: 800;
+        padding: 11px 20px; border-radius: 10px; cursor: pointer; min-height: 2.75rem;
+      }
+      .btn-download:hover { background: var(--accent-strong); }
+      .btn-download:focus-visible { outline: 2.5px solid var(--accent-strong); outline-offset: 2px; }
+      .report-status { font-size: 0.88rem; color: var(--muted); }
+      .report-status.warn { color: var(--warn-ink); }
+      .report-status.ok { color: var(--accent-strong); font-weight: 600; }
+      .report-note { margin-top: 12px; font-size: 0.88rem; color: var(--muted); max-width: 72ch; }
+      @media (max-width: 640px) {
+        .identity-table, .identity-table tbody, .identity-table tr, .identity-table th, .identity-table td { display: block; width: 100%; }
+        .identity-table th { border-bottom: none; padding-bottom: 2px; white-space: normal; }
+        .identity-table td { border-bottom: none; padding-top: 4px; padding-bottom: 14px; }
+        .identity-table tr { border-bottom: 1px solid var(--line); }
+        .identity-table tbody tr:last-child { border-bottom: none; }
+        .identity-table tbody tr:last-child td { padding-bottom: 2px; }
+        .btn-download { width: 100%; }
+      }
+
       footer { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--muted); font-size: 0.88rem; max-width: 78ch; }
     </style>
   </head>
@@ -389,6 +426,35 @@
         <p id="finishText">Penyimpanan eksternal terpasang dan dapat digunakan.</p>
         <button type="button" class="btn" id="otherPathBtn">Coba jalur NFS</button>
       </div>
+
+      <!-- ===== Laporan praktikum ===== -->
+      <section class="section" id="laporanSection" aria-label="Laporan praktikum demonstrasi">
+        <h2>Laporan Praktikum Demonstrasi</h2>
+        <p class="sub">Isi identitas pada tabel di bawah ini, lalu unduh laporan praktikumnya. Isi laporan otomatis merangkum jalur dan langkah yang sudah kamu selesaikan di terminal simulasi di atas.</p>
+        <div class="report-card">
+          <table class="identity-table">
+            <tbody>
+              <tr>
+                <th scope="row"><label for="inputNama">Nama</label></th>
+                <td><input class="identity-input" id="inputNama" type="text" placeholder="Tulis nama lengkap kamu" autocomplete="name" /></td>
+              </tr>
+              <tr>
+                <th scope="row"><label for="inputNim">NIM</label></th>
+                <td><input class="identity-input" id="inputNim" type="text" placeholder="Tulis NIM kamu" inputmode="numeric" autocomplete="off" /></td>
+              </tr>
+              <tr>
+                <th scope="row"><label for="inputKelas">Kelas</label></th>
+                <td><input class="identity-input" id="inputKelas" type="text" placeholder="Tulis kelas kamu, mis. TI-1A" autocomplete="off" /></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="report-actions">
+            <button type="button" class="btn-download" id="downloadReportBtn">↓ Download Laporan Praktikum (.txt)</button>
+            <span class="report-status" id="reportStatus" role="status"></span>
+          </div>
+          <p class="report-note">File yang diunduh berisi identitas di atas, tanggal pengerjaan, serta ringkasan 7 langkah dan perintah pada jalur iSCSI dan NFS beserta status selesai / belumnya — siap dibuka, diedit, dan dilengkapi sebelum dikumpulkan.</p>
+        </div>
+      </section>
 
       <!-- ===== Konsep ===== -->
       <section class="section">
@@ -985,6 +1051,110 @@
       });
 
       termBody.addEventListener("click", function () { termInput.focus(); });
+
+      /* ---------- Laporan praktikum: download ---------- */
+      function sanitizeFilePart(s) {
+        return s.trim().replace(/\s+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 40);
+      }
+      function pathReportLines(key) {
+        var lab = LAB[key], st = states[key];
+        var doneCount = st.finished ? 7 : st.step;
+        var lines = [];
+        lines.push("Jalur " + lab.label + " — " + (st.finished ? "SELESAI (7 dari 7 langkah)" : doneCount + " dari 7 langkah selesai"));
+        lines.push("-".repeat(56));
+        lab.steps.forEach(function (step, i) {
+          var done = st.finished || i < st.step;
+          var doing = !done && i === st.step && (st.cmd > 0);
+          var status = done ? "SELESAI" : (doing ? "SEBAGIAN (" + st.cmd + " dari " + step.commands.length + " perintah)" : "BELUM");
+          lines.push((i + 1) + ". [" + status + "] " + step.title);
+          step.commands.forEach(function (c) { lines.push("   $ " + c.cmd); });
+        });
+        if (st.finished) {
+          lines.push("");
+          lines.push("Hasil: " + lab.finishText);
+        }
+        return lines;
+      }
+      function buildReportText() {
+        var nama = document.getElementById("inputNama").value.trim();
+        var nim = document.getElementById("inputNim").value.trim();
+        var kelas = document.getElementById("inputKelas").value.trim();
+        var now = new Date();
+        var tanggal = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        var jam = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        var anyFinished = states.iscsi.finished || states.nfs.finished;
+        var L = [];
+        L.push("LAPORAN PRAKTIKUM DEMONSTRASI");
+        L.push("Pemasangan Penyimpanan Eksternal pada Virtual Machine melalui iSCSI/NFS");
+        L.push("=".repeat(72));
+        L.push("");
+        L.push("IDENTITAS");
+        L.push("-".repeat(56));
+        L.push("Nama  : " + (nama || "-"));
+        L.push("NIM   : " + (nim || "-"));
+        L.push("Kelas : " + (kelas || "-"));
+        L.push("");
+        L.push("Tanggal pengerjaan : " + tanggal + ", pukul " + jam);
+        L.push("Media praktikum    : Lab simulasi berbasis web (terminal simulasi, tanpa VM di laptop)");
+        L.push("Sistem             : Ubuntu 24.04 (VM client) — 192.168.56.20");
+        L.push("Server storage     : 192.168.56.10 (iSCSI :3260, NFS :2049)");
+        L.push("Jaringan           : Host-Only 192.168.56.0/24");
+        L.push("");
+        L.push("TUJUAN");
+        L.push("-".repeat(56));
+        L.push("Memasang penyimpanan eksternal dari server storage ke virtual machine");
+        L.push("melalui iSCSI (block-level) dan NFS (file-level), memverifikasinya dengan");
+        L.push("lsblk dan df -h, menguji baca-tulis data, serta mengonfigurasi automount");
+        L.push("melalui /etc/fstab.");
+        L.push("");
+        L.push("LANGKAH DAN HASIL PRAKTIKUM");
+        L.push("-".repeat(56));
+        pathReportLines("iscsi").forEach(function (l) { L.push(l); });
+        L.push("");
+        pathReportLines("nfs").forEach(function (l) { L.push(l); });
+        L.push("");
+        L.push("KESIMPULAN");
+        L.push("-".repeat(56));
+        if (anyFinished) {
+          L.push("Penyimpanan eksternal berhasil terpasang dan dapat digunakan pada jalur");
+          L.push("yang telah diselesaikan. iSCSI tampil sebagai disk lokal yang perlu");
+          L.push("diformat lalu di-mount, sedangkan NFS tampil sebagai folder bersama dari");
+          L.push("share server tanpa perlu format. Setelah terpasang, cek disk dengan");
+          L.push("lsblk, cek kapasitas dengan df -h, lalu uji baca dan tulis data.");
+        } else {
+          L.push("Praktikum belum diselesaikan sampai tuntas pada sesi ini. Selesaikan");
+          L.push("7 langkah pada minimal satu jalur (iSCSI atau NFS) di terminal simulasi,");
+          L.push("lalu unduh kembali laporan ini agar status langkahnya tercatat selesai.");
+        }
+        L.push("");
+        L.push("=".repeat(72));
+        L.push("Laporan ini dibuat dari Lab VM iSCSI NFS (simulasi praktikum berbasis web).");
+        return L.join("\n");
+      }
+      document.getElementById("downloadReportBtn").addEventListener("click", function () {
+        var nama = document.getElementById("inputNama").value.trim();
+        var nim = document.getElementById("inputNim").value.trim();
+        var kelas = document.getElementById("inputKelas").value.trim();
+        var statusEl = document.getElementById("reportStatus");
+        var text = buildReportText();
+        var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        var part = sanitizeFilePart(nim) || sanitizeFilePart(nama) || "iSCSI-NFS";
+        a.href = url;
+        a.download = "Laporan-Praktikum-iSCSI-NFS-" + part + ".txt";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        if (!nama || !nim || !kelas) {
+          statusEl.textContent = "Laporan diunduh — ada kolom identitas yang masih kosong, lengkapi di file-nya ya.";
+          statusEl.className = "report-status warn";
+        } else {
+          statusEl.textContent = "Laporan berhasil diunduh ✓";
+          statusEl.className = "report-status ok";
+        }
+      });
 
       /* ---------- Init ---------- */
       welcome();
