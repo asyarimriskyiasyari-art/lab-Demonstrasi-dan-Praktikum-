@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>Lab VM iSCSI NFS — Simulasi Praktikum Penyimpanan Eksternal</title>
     <style>
@@ -11,44 +11,29 @@
     </style>
     <style>
       :root {
-        --bg: #f3f5f2;
-        --surface: #ffffff;
-        --surface-2: #eaf0ea;
-        --ink: #15211a;
-        --muted: #57675d;
-        --line: #d9e1d9;
-        --accent: #0d7a47;
-        --accent-strong: #095c35;
-        --accent-soft: #e2f1e8;
-        --warn-bg: #fdf3e0;
-        --warn-line: #e8cf9a;
-        --warn-ink: #7a5410;
-        --term-bg: #0a0f0c;
-        --term-head: #131a15;
-        --term-ink: #cfdfd2;
-        --term-dim: #7d927f;
+        color-scheme: dark;
+        --bg: #060b16;
+        --surface: #0f1b31;
+        --surface-2: #16263f;
+        --ink: #e8eef7;
+        --muted: #9aa9c2;
+        --line: #1e3050;
+        --accent: #14b8a6;
+        --accent-strong: #2dd4bf;
+        --accent-soft: #0d2b2e;
+        --warn-bg: #2b2110;
+        --warn-line: #6b551f;
+        --warn-ink: #f0cd7e;
+        --term-bg: #04070d;
+        --term-head: #0a1220;
+        --term-ink: #c7d2e0;
+        --term-dim: #71809a;
         --term-green: #4ade80;
         --term-cyan: #67e8f9;
         --term-amber: #fbbf24;
         --radius: 14px;
         --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
         --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0c110d;
-          --surface: #131a15;
-          --surface-2: #182019;
-          --ink: #e7efe8;
-          --muted: #9db1a2;
-          --line: #263329;
-          --accent: #3ecf8e;
-          --accent-strong: #6fe3ab;
-          --accent-soft: #173325;
-          --warn-bg: #2b2110;
-          --warn-line: #6b551f;
-          --warn-ink: #f0cd7e;
-        }
       }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
@@ -121,15 +106,13 @@
       .lab-head { margin-top: 38px; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
       .lab-head h2 { font-size: 1.45rem; font-weight: 800; }
       .lab-head p { color: var(--muted); margin-top: 4px; max-width: 60ch; }
-      .path-tabs { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+      .path-tabs { display: inline-flex; flex-wrap: wrap; background: transparent; border: none; padding: 0; gap: 10px; }
       .path-tabs button {
-        border: none; background: transparent; color: var(--muted); font: inherit; font-weight: 700;
-        padding: 8px 22px; border-radius: 9px; cursor: pointer; min-height: 2.5rem;
+        border: 1px solid #24365a; background: #101d33; color: #c4cfdf; font: inherit; font-weight: 600;
+        padding: 8px 20px; border-radius: 9px; cursor: pointer; min-height: 2.5rem;
       }
-      .path-tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
-      @media (prefers-color-scheme: dark) {
-        .path-tabs button[aria-selected="true"] { color: #07130c; }
-      }
+      .path-tabs button:hover { border-color: #35548c; }
+      .path-tabs button[aria-selected="true"] { background: #0d2b2e; border-color: var(--accent); color: #ffffff; }
       .path-tabs button:focus-visible, .cmd-chip:focus-visible, .btn:focus-visible, #termInput:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 
       .progress-wrap { margin-top: 18px; }
@@ -138,71 +121,93 @@
       .progress-track { height: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
       .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.5s ease; }
 
-      .lab-grid { display: grid; grid-template-columns: 318px 1fr; gap: 18px; margin-top: 18px; align-items: start; }
-      @media (max-width: 900px) { .lab-grid { grid-template-columns: 1fr; } }
+      .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 18px; margin-top: 18px; align-items: start; }
+      @media (max-width: 960px) { .lab-grid { grid-template-columns: 1fr; } }
+      .lab-main { min-width: 0; }
 
-      /* Step tracker */
-      .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      /* Panel Misi / checklist langkah (kolom kanan, seperti referensi) */
+      .misi-card {
+        background: #101e36; border: 1px solid #1e3355; border-radius: var(--radius);
+        padding: 18px 18px 16px;
+      }
+      .misi-head { display: flex; align-items: center; gap: 9px; font-size: 1.05rem; font-weight: 800; color: #ffffff; }
+      .misi-head .misi-ico { color: #f472b6; font-size: 1.1rem; line-height: 1; }
+      .misi-sub { font-size: 0.83rem; color: var(--muted); margin-top: 4px; }
+      .help-note {
+        margin-top: 14px; background: #1a2438; border-left: 4px solid var(--term-amber);
+        border-radius: 8px; padding: 12px 14px; font-size: 0.86rem; color: #c9d4e6;
+      }
+      .help-note code { font-family: var(--mono); color: var(--term-cyan); font-size: 0.92em; }
+
+      /* Step tracker — daftar checklist di dalam panel Misi */
+      .steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
       .step-item {
         display: flex; gap: 12px; align-items: flex-start;
-        background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+        background: transparent; border: none; border-bottom: 1px solid #1c2e4d; padding: 13px 2px;
       }
+      .step-item:last-child { border-bottom: none; }
       .step-item .num {
-        flex: none; width: 30px; height: 30px; border-radius: 50%;
+        flex: none; width: 23px; height: 23px; border-radius: 50%; margin-top: 1px;
         display: flex; align-items: center; justify-content: center;
-        font-weight: 800; font-size: 0.9rem; background: var(--surface-2); color: var(--muted);
-        border: 1.5px solid var(--line);
+        font-weight: 700; font-size: 0.7rem; background: transparent; color: var(--muted);
+        border: 2px solid #5a6b87;
       }
-      .step-item .s-title { font-weight: 700; font-size: 0.95rem; }
+      .step-item .s-title { font-weight: 600; font-size: 0.93rem; color: #dbe5f2; }
+      .step-item .s-title b { color: #ffffff; }
       .step-item .s-state { font-size: 0.8rem; color: var(--muted); }
-      .step-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-      .step-item.active .num { background: var(--accent); border-color: var(--accent); color: #fff; }
-      @media (prefers-color-scheme: dark) { .step-item.active .num { color: #07130c; } }
-      .step-item.done .num { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+      .step-item.active .num { border-color: var(--accent); color: var(--accent-strong); box-shadow: inset 0 0 0 3px #101e36, inset 0 0 0 6px var(--accent); }
+      .step-item.active .s-title { color: #ffffff; }
+      .step-item.done .num { background: var(--accent); border-color: var(--accent); color: #04211d; }
       .step-item.done .s-state { color: var(--accent-strong); font-weight: 600; }
 
       /* Terminal */
-      .term-card { background: var(--term-bg); border-radius: var(--radius); overflow: hidden; border: 1px solid #223028; box-shadow: 0 14px 34px rgba(10, 25, 15, 0.18); }
+      .term-card { background: var(--term-bg); border-radius: var(--radius); overflow: hidden; border: 1px solid #1c2c49; }
       .term-head {
         background: var(--term-head); display: flex; align-items: center; gap: 8px;
-        padding: 10px 14px; border-bottom: 1px solid #223028;
+        padding: 10px 14px; border-bottom: 1px solid #1c2c49;
       }
       .tdot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
       .tdot.r { background: #f0524a; } .tdot.y { background: #f5bf3c; } .tdot.g { background: #3ecf6e; }
-      .term-title { color: #9db1a2; font-family: var(--mono); font-size: 0.8rem; margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .term-title { color: #8fa1bd; font-family: var(--mono); font-size: 0.8rem; margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .term-reset {
-        margin-left: auto; background: transparent; border: 1px solid #33463a; color: #b9cec0;
+        margin-left: auto; background: transparent; border: 1px solid #2a4066; color: #b9c8de;
         font: inherit; font-size: 0.8rem; font-weight: 600; border-radius: 8px; padding: 4px 12px; cursor: pointer; flex: none;
       }
-      .term-reset:hover { background: #1b261f; }
+      .term-reset:hover { background: #12203a; }
 
-      .cmd-panel { padding: 16px 18px 6px; border-bottom: 1px dashed #26362c; }
-      .cmd-panel .cp-step { color: var(--term-amber); font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
-      .cmd-panel h3 { color: #eef6ef; font-size: 1.08rem; margin-top: 3px; }
-      .cmd-panel .cp-desc { color: #a9bfae; font-size: 0.92rem; margin-top: 6px; max-width: 62ch; }
+      /* Brief langkah aktif — teks di atas terminal, seperti deskripsi modul pada referensi */
+      .cmd-panel { margin-top: 20px; }
+      .cmd-panel .cp-step { color: var(--term-cyan); font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.05em; }
+      .cmd-panel h3 { color: #ffffff; font-size: clamp(1.3rem, 3vw, 1.7rem); font-weight: 800; margin-top: 4px; }
+      .cmd-panel .cp-desc { color: var(--muted); font-size: 0.98rem; margin-top: 8px; max-width: 78ch; }
       .cp-info {
-        margin-top: 12px; background: #101812; border: 1px solid #26362c; border-radius: 10px;
+        margin-top: 12px; background: #0a1424; border: 1px solid var(--line); border-radius: 10px;
         padding: 10px 13px; font-family: var(--mono); font-size: 0.83rem; color: var(--term-cyan);
-        white-space: pre-wrap; word-break: break-word;
+        white-space: pre-wrap; word-break: break-word; max-width: 78ch;
       }
-      .cp-note { margin-top: 10px; font-size: 0.88rem; color: #a9bfae; }
+      .cp-note { margin-top: 10px; font-size: 0.9rem; color: var(--muted); max-width: 78ch; }
       .cp-note b { color: var(--term-amber); }
-      .cmd-chips { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 12px; }
+      .cp-done { color: var(--term-green); font-weight: 700; font-size: 1.05rem; }
+
+      /* Pilihan perintah — chip tombol kecil di bawah input terminal */
+      .cmd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .cmd-chip {
-        display: flex; align-items: center; gap: 10px; text-align: left;
-        background: #101812; border: 1px solid #2c4234; color: #e6f2e8;
-        font-family: var(--mono); font-size: 0.85rem; border-radius: 10px;
-        padding: 9px 13px; cursor: pointer; width: 100%; word-break: break-all;
+        display: inline-flex; align-items: center; gap: 7px; text-align: left;
+        background: #182740; border: 1px solid #2a4066; color: #d7e1ef;
+        font-family: var(--mono); font-size: 0.78rem; border-radius: 7px;
+        padding: 6px 11px; cursor: pointer; word-break: break-all; min-height: 2rem;
       }
-      .cmd-chip:hover:not(:disabled) { border-color: var(--term-green); background: #142016; }
+      .cmd-chip:hover:not(:disabled) { border-color: var(--accent); background: #1d3153; }
+      .cmd-chip.next-chip { border-color: var(--accent); }
       .cmd-chip:disabled { opacity: 0.45; cursor: default; }
       .cmd-chip .run-ico {
-        flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
-        color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; padding-left: 2px;
+        flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent);
+        color: #04211d; display: flex; align-items: center; justify-content: center; font-size: 0.52rem; padding-left: 1px;
       }
-      .cmd-chip.done-chip { border-color: #2c4234; opacity: 0.55; }
-      .cmd-chip.done-chip .run-ico { background: #2c4234; padding-left: 0; }
-      .cp-done { color: var(--term-green); font-weight: 700; font-size: 0.95rem; padding: 6px 0 12px; }
+      .cmd-chip.done-chip { opacity: 0.5; }
+      .cmd-chip.done-chip .run-ico { background: #2a4066; color: #d7e1ef; padding-left: 0; }
+      .chips-hint { margin-top: 9px; font-size: 0.82rem; color: var(--term-dim); }
+      .chips-empty { font-size: 0.85rem; color: var(--term-dim); font-family: var(--mono); padding: 4px 0; }
 
       .term-body {
         padding: 14px 18px 8px; font-family: var(--mono); font-size: 0.85rem; line-height: 1.6;
@@ -222,32 +227,30 @@
         .progress-fill { transition: none; }
       }
       .term-input-row {
-        display: flex; align-items: center; gap: 8px; padding: 10px 18px 16px;
-        font-family: var(--mono); font-size: 0.85rem;
+        display: flex; align-items: center; gap: 10px; padding: 12px 14px 14px;
+        font-family: var(--mono); font-size: 0.85rem; border-top: 1px solid #101c33;
       }
       .term-input-row .p-user { color: var(--term-green); font-weight: 700; white-space: nowrap; }
       .term-input-row .p-path { color: var(--term-cyan); white-space: nowrap; }
       #termForm { flex: 1; display: flex; }
       #termInput {
-        flex: 1; background: transparent; border: none; color: #eef6ef; font: inherit;
-        padding: 4px 2px; min-width: 0;
+        flex: 1; background: #0d1830; border: 1px solid #22345a; border-radius: 9px; color: #eef4fb; font: inherit;
+        padding: 9px 12px; min-width: 0;
       }
-      #termInput::placeholder { color: #5c7263; }
+      #termInput::placeholder { color: #66788f; }
 
       /* Completion banner */
       .finish-banner {
         display: none; margin-top: 18px; border-radius: var(--radius);
-        background: var(--accent); color: #fff; padding: 22px 24px;
+        background: var(--accent); color: #04211d; padding: 22px 24px;
       }
-      @media (prefers-color-scheme: dark) { .finish-banner { color: #07130c; } }
       .finish-banner.show { display: block; }
       .finish-banner h3 { font-size: 1.25rem; }
       .finish-banner p { margin-top: 6px; opacity: 0.92; max-width: 66ch; }
       .finish-banner .btn {
-        margin-top: 14px; background: #fff; color: var(--accent-strong); border: none;
+        margin-top: 14px; background: #04211d; color: #ffffff; border: none;
         font: inherit; font-weight: 800; padding: 9px 18px; border-radius: 10px; cursor: pointer;
       }
-      @media (prefers-color-scheme: dark) { .finish-banner .btn { background: #07130c; color: var(--accent-strong); } }
 
       /* ---------- Concept sections ---------- */
       .section { margin-top: 44px; }
@@ -336,7 +339,7 @@
       <div class="lab-head">
         <div>
           <h2>Terminal Simulasi</h2>
-          <p>Pilih jalur praktikum, lalu jalankan perintah pada panel di atas terminal secara berurutan. Kamu juga boleh mengetik perintah sendiri di baris input terminal.</p>
+          <p>Pilih jalur praktikum, lalu jalankan perintah langkah aktif lewat chip perintah di bawah terminal secara berurutan. Kamu juga boleh mengetik perintah sendiri di baris input terminal.</p>
         </div>
         <div class="path-tabs" role="tablist" aria-label="Pilih jalur praktikum">
           <button type="button" role="tab" id="tab-iscsi" aria-selected="true" data-path="iscsi">Jalur iSCSI</button>
@@ -349,24 +352,36 @@
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
       </div>
 
-      <div class="lab-grid">
-        <ol class="steps" id="stepList" aria-label="Daftar langkah praktikum"></ol>
+      <div class="cmd-panel" id="cmdPanel"></div>
 
-        <section class="term-card" aria-label="Terminal simulasi">
-          <div class="term-head">
-            <span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span>
-            <span class="term-title">lab@vm-client: ~/ — bash (simulasi)</span>
-            <button type="button" class="term-reset" id="resetBtn">Ulangi jalur ini</button>
+      <div class="lab-grid">
+        <div class="lab-main">
+          <section class="term-card" aria-label="Terminal simulasi">
+            <div class="term-head">
+              <span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span>
+              <span class="term-title">lab@vm-client: ~/ — bash (simulasi)</span>
+              <button type="button" class="term-reset" id="resetBtn">Ulangi jalur ini</button>
+            </div>
+            <div class="term-body" id="termBody" aria-live="polite"></div>
+            <div class="term-input-row">
+              <span><span class="p-user">lab@vm-client</span><span class="p-path">:~</span><span style="color:#c7d2e0">$</span></span>
+              <form id="termForm" autocomplete="off">
+                <input id="termInput" type="text" placeholder="ketik perintah, mis. help" aria-label="Input perintah terminal simulasi" />
+              </form>
+            </div>
+          </section>
+          <div class="cmd-chips" id="cmdChips" aria-label="Pilihan perintah langkah aktif"></div>
+          <p class="chips-hint">Klik chip perintah untuk menjalankannya secara berurutan — chip berikutnya yang menyala adalah perintah yang harus dijalankan.</p>
+        </div>
+
+        <aside class="misi-card" aria-label="Panel langkah praktikum">
+          <div class="misi-head"><span class="misi-ico" aria-hidden="true">◎</span> Langkah</div>
+          <p class="misi-sub">Selesaikan 7 langkah secara berurutan pada jalur yang dipilih.</p>
+          <ol class="steps" id="stepList" aria-label="Daftar langkah praktikum"></ol>
+          <div class="help-note">
+            Simulator mendukung subset perintah (<code>help</code>). Gunakan chip perintah di bawah terminal untuk menjalankan langkah, atau ketik perintah sendiri lalu tekan Enter. Catat hasil setiap langkah untuk lembar kerja praktikum.
           </div>
-          <div class="cmd-panel" id="cmdPanel"></div>
-          <div class="term-body" id="termBody" aria-live="polite"></div>
-          <div class="term-input-row">
-            <span><span class="p-user">lab@vm-client</span><span class="p-path">:~</span><span style="color:#cfdfd2">$</span></span>
-            <form id="termForm" autocomplete="off">
-              <input id="termInput" type="text" placeholder="Ketik perintah lalu Enter — coba: help, lsblk, df -h" aria-label="Input perintah terminal simulasi" />
-            </form>
-          </div>
-        </section>
+        </aside>
       </div>
 
       <div class="finish-banner" id="finishBanner" role="status">
@@ -694,6 +709,7 @@
 
       var termBody = document.getElementById("termBody");
       var cmdPanel = document.getElementById("cmdPanel");
+      var cmdChips = document.getElementById("cmdChips");
       var stepList = document.getElementById("stepList");
       var progressFill = document.getElementById("progressFill");
       var progressText = document.getElementById("progressText");
@@ -730,7 +746,7 @@
       function welcome() {
         termBody.innerHTML = "";
         printLine("Selamat datang di Terminal Simulasi Lab VM (Ubuntu 24.04 LTS).", "out-dim");
-        printLine("Jalur aktif: " + LAB[currentPath].label + ". Jalankan perintah Langkah 1 pada panel di atas terminal untuk memulai.", "out-dim");
+        printLine("Jalur aktif: " + LAB[currentPath].label + ". Jalankan perintah Langkah 1 lewat chip perintah di bawah terminal untuk memulai.", "out-dim");
         printLine('Ketik "help" untuk melihat perintah bebas yang bisa dicoba.', "out-dim");
         printLine("&nbsp;");
       }
@@ -744,7 +760,7 @@
           li.className = "step-item" + (i < st.step || st.finished ? " done" : "") + (i === st.step && !st.finished ? " active" : "");
           var stateTxt = st.finished || i < st.step ? "Selesai" : (i === st.step ? "Sedang dikerjakan — " + st.cmd + " dari " + step.commands.length + " perintah" : "Menunggu giliran");
           var num = (i < st.step || st.finished) ? "✓" : String(i + 1);
-          li.innerHTML = '<span class="num">' + num + '</span><span><span class="s-title">' + esc(step.title) + '</span><br /><span class="s-state">' + stateTxt + "</span></span>";
+          li.innerHTML = '<span class="num">' + num + '</span><span><span class="s-title"><b>Langkah ' + (i + 1) + ".</b> " + esc(step.title) + '</span><br /><span class="s-state">' + stateTxt + "</span></span>";
           stepList.appendChild(li);
         });
         var doneCount = st.finished ? 7 : st.step;
@@ -756,11 +772,16 @@
       function renderPanel() {
         var lab = LAB[currentPath], st = states[currentPath];
         cmdPanel.innerHTML = "";
+        cmdChips.innerHTML = "";
         if (st.finished) {
           var done = document.createElement("div");
           done.className = "cp-done";
           done.textContent = "✓ Seluruh 7 langkah jalur " + lab.label + " selesai. Penyimpanan eksternal terpasang dan dapat digunakan.";
           cmdPanel.appendChild(done);
+          var empty = document.createElement("span");
+          empty.className = "chips-empty";
+          empty.textContent = "// tidak ada perintah tersisa — jalur " + lab.label + " selesai";
+          cmdChips.appendChild(empty);
           return;
         }
         var step = lab.steps[st.step];
@@ -776,21 +797,18 @@
           info.textContent = step.info;
           cmdPanel.appendChild(info);
         }
-        var chips = document.createElement("div");
-        chips.className = "cmd-chips";
         step.commands.forEach(function (c, i) {
           var b = document.createElement("button");
           b.type = "button";
           var isDone = i < st.cmd, isNext = i === st.cmd;
-          b.className = "cmd-chip" + (isDone ? " done-chip" : "");
+          b.className = "cmd-chip" + (isDone ? " done-chip" : "") + (isNext ? " next-chip" : "");
           b.disabled = busy || !isNext;
           b.innerHTML = '<span class="run-ico">' + (isDone ? "✓" : "▶") + "</span><span>" + esc(c.cmd) + "</span>";
           if (isNext) {
             b.addEventListener("click", function () { runGuided(c); });
           }
-          chips.appendChild(b);
+          cmdChips.appendChild(b);
         });
-        cmdPanel.appendChild(chips);
         if (st.cmd === step.commands.length && step.note) {
           var note = document.createElement("p");
           note.className = "cp-note";
@@ -897,7 +915,7 @@
             "  whoami          menampilkan user aktif",
             "  hostname        menampilkan nama VM",
             "  clear           membersihkan layar terminal",
-            "Perintah langkah praktikum dijalankan lewat tombol pada panel di atas terminal."
+            "Perintah langkah praktikum dijalankan lewat chip perintah di bawah terminal."
           ].join("\n"));
           return;
         }
@@ -911,7 +929,7 @@
           var known = false;
           LAB[currentPath].steps.forEach(function (s) { s.commands.forEach(function (c) { if (c.cmd === cmd) known = true; }); });
           if (known) {
-            printLine('<span class="out-err">Perintah itu bagian dari langkah lain. Ikuti urutan langkah pada panel agar hasil simulasinya runtut.</span>');
+            printLine('<span class="out-err">Perintah itu bagian dari langkah lain. Ikuti urutan chip perintah di bawah terminal agar hasil simulasinya runtut.</span>');
             return;
           }
         }
